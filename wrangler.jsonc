@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nest-desk",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api-proxy/*", "/oauth/exchange"]
+  },
+  "vars": {
+    "NESTRIP_CLIENT_ID": "replace-with-your-nest-rip-client-id",
+    "OAUTH_REDIRECT_URI": "https://your-worker.example.workers.dev/"
+  }
+}

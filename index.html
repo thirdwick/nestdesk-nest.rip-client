@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101116">
+    <title>Nest Desk</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" data-page="overview" aria-label="Nest Desk home">
+          <span class="brand-mark">n</span><span>nest<span class="brand-light">desk</span></span>
+        </a>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="navigation" aria-label="Main navigation">
+          <button class="nav-item active" data-page="overview"><span class="nav-icon">⌂</span>Overview</button>
+          <div class="nav-caption">MANAGE</div>
+          <button class="nav-item" data-page="files"><span class="nav-icon">▤</span>Files <span class="nav-count" id="file-count"></span></button>
+          <button class="nav-item" data-page="folders"><span class="nav-icon">▰</span>Folders</button>
+          <button class="nav-item" data-page="shorts"><span class="nav-icon">↗</span>Short links</button>
+          <button class="nav-item" data-page="email"><span class="nav-icon">✉</span>Email aliases</button>
+          <button class="nav-item" data-page="domains"><span class="nav-icon">◎</span>Domains</button>
+          <button class="nav-item" data-page="profile"><span class="nav-icon">◉</span>Profile</button>
+          <div class="nav-caption">DEVELOPER</div>
+          <button class="nav-item" data-page="explorer"><span class="nav-icon">{ }</span>API explorer</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="connection-card">
+            <span class="status-dot" id="connection-dot"></span>
+            <div><strong id="connection-label">Not connected</strong><small id="connection-detail">Add an API credential</small></div>
+          </div>
+          <button class="nav-item settings-link" data-page="settings"><span class="nav-icon">⚙</span>Connection settings</button>
+          <div class="sidebar-foot">Nest Desk <span>API dashboard</span></div>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Workspace</span><span class="crumb-separator">/</span><strong id="breadcrumb-current">Overview</strong></div>
+          <div class="topbar-actions">
+            <span class="environment-pill"><span class="status-dot"></span><span id="environment-label">Production</span></span>
+            <button class="avatar-button" id="open-settings" title="Connection settings">N</button>
+          </div>
+        </header>
+        <section class="page-content" id="page-content" aria-live="polite"></section>
+        <div class="toast-region" id="toast-region" aria-live="polite"></div>
+      </main>
+    </div>
+    <dialog id="modal" class="modal"></dialog>
+    <script src="app.js"></script>
+  </body>
+</html>

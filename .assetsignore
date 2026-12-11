@@ -1,0 +1,9 @@
+/README.md
+/LICENSE
+/server.py
+/worker.js
+/wrangler.jsonc
+/.assetsignore
+/.gitignore
+/.dev.vars*
+/.wrangler/**

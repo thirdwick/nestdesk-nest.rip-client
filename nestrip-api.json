@@ -1,0 +1,2191 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "nest.rip API",
+    "description": "The nest.rip API provides file hosting, URL shortening, email management, and domain services for third-party developers.\n\n## Authentication\n\nThis API supports two authentication methods:\n\n**OAuth 2.0:** Use `Authorization: Bearer <access_token>` with appropriate scopes\n**API Key:** Use `Authorization: <api_key>` for direct access (\"identify\", \"uploads.read\", \"uploads.write\", \"shorts.read\", \"shorts.write\", \"mail.write\", \"mail.read\")\n\n## Available Scopes\n\n- `identify` - Access to user identification information\n- `uploads.read` - Read access to file uploads\n- `uploads.write` - Write access to file uploads  \n- `shorts.read` - Read access to URL shorteners\n- `shorts.write` - Write access to URL shorteners\n- `mail.read` - Read access to email services\n- `mail.write` - Write access to email services\n\n## Rate Limits\n\nAll endpoints are subject to rate limiting. Rate limit headers are included in responses:\n- `X-RateLimit-Limit` - Maximum requests allowed\n- `X-RateLimit-Remaining` - Requests remaining in current window\n- `X-RateLimit-Reset` - Time when the rate limit resets\n- `Retry-After` - Seconds to wait before retrying (when rate limited)\n",
+    "version": "1.0.0",
+    "contact": {
+      "name": "nest.rip",
+      "url": "https://nest.rip"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://nest.rip/api",
+      "description": "Production server"
+    },
+    {
+      "url": "https://beta.nest.rip/api",
+      "description": "Beta server"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    },
+    {
+      "ApiKeyAuth": []
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Get API welcome message",
+        "description": "Returns a welcome message for the API",
+        "security": [],
+        "tags": [
+          "System"
+        ],
+        "responses": {
+          "200": {
+            "description": "Welcome message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Welcome to the nest.rip api"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "summary": "Get API version",
+        "description": "Returns environment and commit information",
+        "security": [],
+        "tags": [
+          "System"
+        ],
+        "responses": {
+          "200": {
+            "description": "Version information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "environment": {
+                      "type": "string",
+                      "example": "prod"
+                    },
+                    "commit": {
+                      "type": "string",
+                      "example": "abc123def456"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/motd": {
+      "get": {
+        "summary": "Get message of the day",
+        "description": "Returns the current message of the day",
+        "security": [],
+        "tags": [
+          "System"
+        ],
+        "responses": {
+          "200": {
+            "description": "Message of the day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "message_parsed": {
+                      "type": "string"
+                    },
+                    "creator": {
+                      "type": "string"
+                    },
+                    "creator_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "creator_avatar": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oauth/token": {
+      "post": {
+        "summary": "OAuth token endpoint",
+        "description": "Exchange authorization code for access token",
+        "tags": [
+          "OAuth"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "grant_type": {
+                    "type": "string",
+                    "enum": [
+                      "authorization_code",
+                      "refresh_token"
+                    ]
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "redirect_uri": {
+                    "type": "string"
+                  },
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "client_secret": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "access_token": {
+                      "type": "string"
+                    },
+                    "token_type": {
+                      "type": "string",
+                      "example": "Bearer"
+                    },
+                    "expires_in": {
+                      "type": "integer"
+                    },
+                    "refresh_token": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
+    "/oauth/userinfo": {
+      "get": {
+        "summary": "Get user information",
+        "description": "Returns information about the authenticated user",
+        "tags": [
+          "OAuth"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "identify"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/files/upload": {
+      "post": {
+        "summary": "Upload a file",
+        "description": "Upload a new file to the platform",
+        "tags": [
+          "Files"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "uploads.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "uploads.write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The file to upload (required)"
+                  },
+                  "folder": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Optional folder ID to upload to"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File uploaded successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fileName": {
+                      "type": "string"
+                    },
+                    "cdnFileName": {
+                      "type": "string"
+                    },
+                    "deletionURL": {
+                      "type": "string"
+                    },
+                    "fileURL": {
+                      "type": "string"
+                    },
+                    "accessibleURL": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "description": "File too large"
+          }
+        }
+      }
+    },
+    "/files": {
+      "get": {
+        "summary": "List user files",
+        "description": "Get a paginated list of user's files",
+        "tags": [
+          "Files"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "uploads.read"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "uploads.read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            }
+          },
+          {
+            "name": "sortColumn",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created_at",
+                "filename",
+                "size"
+              ],
+              "default": "created_at"
+            }
+          },
+          {
+            "name": "sortDirection",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "showPastes",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "description": "Only show uploaded pastes",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of files",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/File"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/files/info": {
+      "get": {
+        "summary": "Get user file statistics",
+        "description": "Get statistics about user's file usage",
+        "tags": [
+          "Files"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "uploads.read"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "uploads.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File statistics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalFiles": {
+                      "type": "integer"
+                    },
+                    "totalSize": {
+                      "type": "integer"
+                    },
+                    "usedQuota": {
+                      "type": "integer"
+                    },
+                    "maxQuota": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/files/info/{id}": {
+      "get": {
+        "summary": "Get file information",
+        "description": "Get detailed information about a specific file",
+        "tags": [
+          "Files"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "identify"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "identify"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/File"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/files/{id}": {
+      "delete": {
+        "summary": "Delete a file",
+        "description": "Delete a specific file",
+        "tags": [
+          "Files"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "uploads.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "uploads.write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "File deleted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/files/folders": {
+      "put": {
+        "summary": "Create a new folder",
+        "description": "Create a new folder for organizing files",
+        "tags": [
+          "Folders"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "uploads.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "uploads.write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Name of the folder"
+                  },
+                  "color": {
+                    "type": "string",
+                    "description": "Optional color for the folder"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Folder created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Folder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "get": {
+        "summary": "List user folders",
+        "description": "Get a list of user's folders",
+        "tags": [
+          "Folders"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "uploads.read"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "uploads.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of folders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Folder"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/files/folders/{folderId}": {
+      "patch": {
+        "summary": "Update folder",
+        "description": "Update folder properties like name or color",
+        "tags": [
+          "Folders"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "uploads.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "uploads.write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "folderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Folder updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Folder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete folder",
+        "description": "Delete a folder and optionally its contents",
+        "tags": [
+          "Folders"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "uploads.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "uploads.write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "folderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Folder deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Folder deleted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/files/folders/{folderId}/add": {
+      "post": {
+        "summary": "Add files to folder",
+        "description": "Add multiple files to a specific folder",
+        "tags": [
+          "Folders"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "uploads.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "uploads.write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "folderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Array of file IDs to add to the folder"
+                  }
+                },
+                "required": [
+                  "fileIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Files added to folder successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Files added to folder"
+                    },
+                    "addedCount": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/files/folders/{folderId}/remove": {
+      "post": {
+        "summary": "Remove files from folder",
+        "description": "Remove multiple files from a specific folder",
+        "tags": [
+          "Folders"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "uploads.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "uploads.write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "folderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Array of file IDs to remove from the folder"
+                  }
+                },
+                "required": [
+                  "fileIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Files removed from folder successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Files removed from folder"
+                    },
+                    "removedCount": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/shorts": {
+      "put": {
+        "summary": "Create a short URL",
+        "description": "Create a new shortened URL",
+        "tags": [
+          "Shorts"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "shorts.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "shorts.write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "The URL to shorten"
+                  },
+                  "custom": {
+                    "type": "string",
+                    "description": "Optional custom short code"
+                  },
+                  "domain": {
+                    "type": "string",
+                    "description": "Short-link domain (the nest.rip dashboard defaults to nest.rip)"
+                  },
+                  "subDomain": {
+                    "type": "string",
+                    "description": "Optional subdomain"
+                  },
+                  "embedType": {
+                    "type": "string",
+                    "enum": [
+                      "Target",
+                      "None"
+                    ]
+                  },
+                  "urlType": {
+                    "type": "string",
+                    "enum": [
+                      "Normal",
+                      "Invisible",
+                      "Emoji"
+                    ]
+                  },
+                  "length": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 25
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "identifier": {
+                    "type": "string",
+                    "description": "Optional custom short identifier"
+                  }
+                },
+                "required": [
+                  "url",
+                  "domain",
+                  "embedType",
+                  "urlType",
+                  "length"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Short URL created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Short"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "get": {
+        "summary": "List user's short URLs",
+        "description": "Legacy documented route. Production currently returns 405 here; use GET /shorts/list instead.",
+        "deprecated": true,
+        "tags": [
+          "Shorts"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "shorts.read"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "shorts.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of short URLs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Short"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/shorts/list": {
+      "get": {
+        "summary": "List user's short URLs",
+        "description": "List short URLs using the route used by the nest.rip dashboard.",
+        "tags": [
+          "Shorts"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "shorts.read"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "shorts.read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortColumn",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "created_at"
+            }
+          },
+          {
+            "name": "sortDirection",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of short URLs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shorts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Short"
+                      }
+                    },
+                    "totalShorts": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/shorts/info": {
+      "get": {
+        "summary": "Get short URL statistics",
+        "description": "Get statistics about user's short URLs",
+        "tags": [
+          "Shorts"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "shorts.read"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "shorts.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Short URL statistics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totalShorts": {
+                      "type": "integer"
+                    },
+                    "totalViews": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/shorts/{id}": {
+      "get": {
+        "summary": "Get short URL details",
+        "description": "Get detailed information about a specific short URL",
+        "tags": [
+          "Shorts"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "identify"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "identify"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Short URL details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Short"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a short URL",
+        "description": "Delete a specific short URL",
+        "tags": [
+          "Shorts"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "shorts.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "shorts.write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Short URL deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Short URL deleted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/domains": {
+      "get": {
+        "summary": "List available domains",
+        "description": "Get a list of domains available for file uploads. This endpoint requires API key authentication.",
+        "tags": [
+          "Domains"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "domains"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of domains",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Domain"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/email": {
+      "get": {
+        "summary": "Get email information",
+        "description": "Get information about user's email services",
+        "tags": [
+          "Email"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "mail.read"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "mail.read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string"
+                    },
+                    "aliases": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EmailAlias"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/email/aliases": {
+      "put": {
+        "summary": "Create email alias",
+        "description": "Create a new email alias",
+        "tags": [
+          "Email"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "mail.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "mail.write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alias": {
+                    "type": "string",
+                    "description": "The alias name"
+                  },
+                  "forwardTo": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Email address to forward to"
+                  }
+                },
+                "required": [
+                  "alias",
+                  "forwardTo"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Alias created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailAlias"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/email/aliases/{id}": {
+      "patch": {
+        "summary": "Update email alias",
+        "description": "Update an existing email alias",
+        "tags": [
+          "Email"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "mail.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "mail.write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alias": {
+                    "type": "string"
+                  },
+                  "forwardTo": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Alias updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailAlias"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete email alias",
+        "description": "Delete an email alias",
+        "tags": [
+          "Email"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "mail.write"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "mail.write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alias deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Alias deleted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/user/profile/{id}": {
+      "get": {
+        "summary": "Get user profile",
+        "description": "Get public profile information for a specific user",
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "BearerAuth": [
+              "identify"
+            ]
+          },
+          {
+            "ApiKeyAuth": [
+              "identify"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "User ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User profile information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "OAuth 2.0 access token with appropriate scopes"
+      },
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "API key for direct access (limited scopes)"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Unauthorized",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Forbidden",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Rate limit exceeded",
+        "headers": {
+          "Retry-After": {
+            "description": "Seconds to wait before retrying",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Error message"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "sub": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "preferred_username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "picture": {
+            "type": "string",
+            "nullable": true
+          },
+          "profile": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "discord": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "uid": {
+            "type": "integer"
+          },
+          "uploads": {
+            "type": "integer"
+          },
+          "storage_used": {
+            "type": "integer"
+          },
+          "shorts_count": {
+            "type": "integer"
+          },
+          "banned": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "profile_private": {
+            "type": "boolean"
+          },
+          "has_turbo": {
+            "type": "boolean"
+          },
+          "profile_bio": {
+            "type": "string",
+            "nullable": true
+          },
+          "profile_color": {
+            "type": "string",
+            "nullable": true
+          },
+          "rank": {
+            "type": "string"
+          },
+          "premium_started_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
+          },
+          "invited_by": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "username": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "avatar": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "profile_background": {
+            "type": "string",
+            "nullable": true
+          },
+          "profile_show_stats": {
+            "type": "boolean"
+          },
+          "profile_layout": {
+            "type": "string"
+          },
+          "contributor": {
+            "type": "boolean"
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "invited_users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "username": {
+                  "type": "string"
+                },
+                "avatar": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "discord_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "discord_user": {
+            "type": "string",
+            "nullable": true
+          },
+          "discord_avatar": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "File": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "originalFilename": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "width": {
+            "type": "integer",
+            "nullable": true
+          },
+          "height": {
+            "type": "integer",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exploding": {
+            "type": "boolean"
+          },
+          "paste": {
+            "type": "boolean"
+          },
+          "accessibleURL": {
+            "type": "string"
+          },
+          "fileURL": {
+            "type": "string"
+          },
+          "deletionURL": {
+            "type": "string"
+          },
+          "applicationUpload": {
+            "type": "boolean"
+          },
+          "applicationName": {
+            "type": "string",
+            "nullable": true
+          },
+          "folder": {
+            "type": "string",
+            "nullable": true
+          },
+          "folderName": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Short": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "identifier": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "subDomain": {
+            "type": "string"
+          },
+          "short": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "views": {
+            "type": "integer"
+          },
+          "uniqueViews": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Domain": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "usableBy": {
+            "type": "string"
+          },
+          "expiration": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "permanent": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmailAlias": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alias": {
+            "type": "string"
+          },
+          "forwardTo": {
+            "type": "string",
+            "format": "email"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OAuthApplication": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "redirectUris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Folder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fileCount": {
+            "type": "integer"
+          },
+          "public": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "System",
+      "description": "System health and information endpoints"
+    },
+    {
+      "name": "OAuth",
+      "description": "OAuth 2.0 authentication endpoints"
+    },
+    {
+      "name": "Files",
+      "description": "File upload and management"
+    },
+    {
+      "name": "Folders",
+      "description": "Folder management"
+    },
+    {
+      "name": "Shorts",
+      "description": "URL shortening service"
+    },
+    {
+      "name": "Domains",
+      "description": "Domain information"
+    },
+    {
+      "name": "Email",
+      "description": "Email management"
+    },
+    {
+      "name": "Users",
+      "description": "User account info"
+    }
+  ]
+}
